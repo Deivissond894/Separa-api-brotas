@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Separação de Pedidos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="logo-flutuante.png">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f4f7}
+
+/* TOPO */
+.topo{background:#0B2E5F;text-align:center;padding:15px;position:relative;z-index:101}
+.topo img{max-width:220px}
+
+/* CONTAINER NORMAL */
+.container{
+  max-width:600px;
+  margin:30px auto;
+  background:#fff;
+  padding:20px;
+  border-radius:8px;
+}
+
+input,button{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  font-size:15px;
+  border-radius:6px;
+}
+input{border:1px solid #ccc}
+button{border:none;cursor:pointer}
+
+.btn-relatorio{background:#1F4E8C;color:#fff}
+.btn-limpar{background:#C0392B;color:#fff}
+.btn-andar{background:#6C3483;color:#fff}
+.btn-limpar-hist{background:#C0392B;color:#fff;margin-top:10px}
+.btn-ranked{background:#0B5F2E;color:#fff}
+
+/* REFERÊNCIA OPERADORES */
+.operadores-ref{
+  margin-bottom:12px;
+  padding:12px;
+  background:#f0f2f5;
+  border-radius:6px;
+  font-size:14px;
+}
+.operadores-ref strong{
+  display:block;
+  margin-bottom:6px;
+  color:#0B2E5F;
+}
+.operadores-ref div{line-height:1.5}
+
+/* 🔎 PESQUISA FIXA NA LATERAL DIREITA */
+.pesquisa-wrap{
+  position:fixed;
+  top:140px;
+  right:20px;
+  width:260px;
+  z-index:1500;
+}
+
+/* CARDS */
+.cards{margin-top:20px}
+.card{
+  position:relative;
+  padding:14px;
+  border-radius:6px;
+  margin-top:12px;
+  font-size:14px;
+}
+.separacao{
+  background:#FFD200;
+  overflow:visible;
+}
+.separacao::before{
+  content:'';
+  position:absolute;
+  bottom:-50px;
+  right:-60px;
+  width:120px;
+  height:100px;
+  background-image:url('mascara_carnaval.png');
+  background-size:contain;
+  background-repeat:no-repeat;
+  transform:rotate(29deg);
+  opacity:1;
+  pointer-events:none;
+  z-index:10;
+  display:none;
+}
+body.modo-tv .separacao.col1::before,
+body.modo-tv .separacao.col3::before{
+  display:block;
+}
+/* Isso faz a barra azul sumir apenas quando o Modo TV estiver ligado */
+body.modo-tv .topo {
+  background: transparent !important;
+  box-shadow: none;
+}
+.confirmado{
+  background:#008000;
+  color:#fff;
+  overflow:visible;
+}
+.confirmado::before{
+  content:'';
+  position:absolute;
+  bottom:-50px;
+  right:-60px;
+  width:160px;
+  height:140px;
+  background-image:url('Carnaval.png');
+  background-size:contain;
+  background-repeat:no-repeat;
+  transform:rotate(29deg);
+  opacity:1;
+  pointer-events:none;
+  z-index:10;
+  display:none;
+}
+body.modo-tv .confirmado.col1::before,
+body.modo-tv .confirmado.col3::before{
+  display:block;
+}
+.histórico{background:#A9A9A9;color:#fff}
+
+/* NOVO: CARD PERSISTENTE VERMELHO MNE */
+.card.mne-ativo {
+  background: #C0392B !important;
+  color: #fff !important;
+}
+
+.timer{margin-top:6px;font-weight:bold}
+.info-operador{font-size:13px}
+.status-text{font-weight:bold;margin-top:6px}
+
+/* LIXEIRA */
+.btn-lixeira{
+  position:absolute;
+  top:6px;right:6px;
+  width:24px;height:24px;
+  background:#C0392B;
+  color:#fff;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+}
+
+/* BOTÃO MATERIAL NÃO ENCONTRADO */
+.btn-material-nao-encontrado{
+  position:absolute;
+  top:6px;right:34px;
+  width:24px;height:24px;
+  background:#E67E22;
+  color:#fff;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+}
+
+/* BOTÃO TV */
+.btn-tv{
+  position:fixed;
+  right:12px;
+  top:50%;
+  transform:translateY(-50%);
+  width:42px;height:42px;
+  border-radius:50%;
+  background:#1F4E8C;
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  z-index:3000;
+}
+
+/* ===== MODO TV ===== */
+body.modo-tv{background:#0B2E5F;position:relative}
+body.modo-tv::before {
+  content:'';
+  position:fixed;
+  top:0;
+  left:0;
+  width:100vw; /* Garante largura total */
+  height:100vh; /* Garante altura total */
+  /* ALTERAÇÃO AQUI: Cores baseadas na logo (Azul Escuro, Azul Claro, Verde e Amarelo) */
+  background: linear-gradient(-45deg, #0B2E5F, #1F4E8C, #0B5F2E, #FFD200);
+  background-size: 400% 400%;
+  animation: gradientFlow 10s ease-in-out infinite;
+  z-index: 1;
+  pointer-events:none;
+}
+body.modo-tv .container{
+  position:relative;
+  z-index:100;
+}
+
+/* Correção importante: Esconder os operadores ativos com !important para evitar conflito de JS */
+body.modo-tv .operador-ativo {
+  display: none !important;
+}
+
+body.modo-tv .container > *:not(.cards),
+body.modo-tv .info-operador,
+body.modo-tv .btn-lixeira,
+body.modo-tv .operadores-ref,
+body.modo-tv .pesquisa-wrap,
+body.modo-tv .timer,
+body.modo-tv .status-text,
+body.modo-tv .pedido-label{display:none}
+
+body.modo-tv .container{
+  max-width:100%;
+  background:transparent;
+  margin:0;
+  padding:15px;
+}
+
+/* GRID TV - 4 colunas (2 separação + 2 confirmados) */
+.tv-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+.tv-col{min-height:80vh}
+.tv-header{
+  grid-column: span 2; /* Cabeçalho ocupa 2 colunas */
+  margin-bottom:8px;
+}
+.tv-title{
+  color:#fff;
+  font-size:1.8vw;
+  font-weight:bold;
+  text-align:center;
+  padding:8px;
+  background:rgba(255,255,255,0.1);
+  border-radius:8px;
+}
+.tv-title.separacao-title{
+  background:#FFD200;
+  color:#000;
+}
+.tv-title.confirmado-title{
+  background:#008000;
+  color:#fff;
+}
+body.modo-tv .card{
+  padding:2.5vh 3vh;
+  margin-top:1.5vh;
+  border-radius:10px;
+  font-size:4vw;
+  line-height:1;
+  text-align:center;
+  font-weight:bold;
+  min-height:10vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* MODAIS */
+.modal{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.5);
+  display:none;
+  justify-content:center;
+  align-items:center;
+  z-index:2000;
+}
+.modal-content{
+  background:#fff;
+  width:90%;
+  max-width:500px;
+  max-height:80vh;
+  overflow-y:auto;
+  border-radius:8px;
+  padding:20px;
+}
+.modal-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.close{cursor:pointer;font-size:20px;font-weight:bold}
+
+.historico-card{
+  background:#fff;
+  padding:8px 12px;
+  border-radius:4px;
+  margin-top:6px;
+  border-left:4px solid #1F4E8C;
+  font-size:13px;
+  display:grid;
+  grid-template-columns: 80px 1fr 1fr 1fr;
+  gap:10px;
+  align-items:center;
+  cursor:pointer;
+  transition:all 0.2s;
+}
+.historico-card:hover{
+  background:#f8f9fa;
+  box-shadow:0 2px 4px rgba(0,0,0,0.1);
+}
+.historico-card.expandido{
+  grid-template-columns: 1fr;
+  background:#e8f4f8;
+}
+.historico-pedido{
+  font-weight:bold;
+  color:#1F4E8C;
+  font-size:16px;
+}
+.historico-info{
+  color:#666;
+  font-size:12px;
+}
+.historico-detalhes{
+  display:none;
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px solid #ddd;
+  grid-column:1/-1;
+}
+.historico-card.expandido .historico-detalhes{
+  display:block;
+}
+
+.ranked-box{background:#f2f2f2;padding:10px;border-radius:6px;margin-top:10px;font-size:15px}
+
+/* INDICADOR OPERADOR */
+.operador-ativo{
+  font-weight:bold;
+  color:#1F4E8C;
+  margin-top:6px;
+  display:none;
+}
+
+/* SPINNER DE CARREGAMENTO */
+.loading-spinner{
+  display:inline-block;
+  width:40px;
+  height:40px;
+  border:4px solid #f3f3f3;
+  border-top:4px solid #1F4E8C;
+  border-radius:50%;
+  animation:spin 1s linear infinite;
+  margin:20px auto;
+}
+@keyframes spin{
+  0%{transform:rotate(0deg)}
+  100%{transform:rotate(360deg)}
+}
+.loading-container{
+  text-align:center;
+  padding:30px;
+  color:#666;
+}
+
+/* ===== GRADIENTE ANIMADO MODO TV ===== */
+@keyframes gradientFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* OVERLAY MATERIAL NÃO ENCONTRADO - TV */
+@keyframes pulseRed {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(192, 57, 43, 0.8); }
+  50% { transform: scale(1.05); box-shadow: 0 0 0 50px rgba(192, 57, 43, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(192, 57, 43, 0); }
+}
+
+.overlay-material-nao-encontrado{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.6);
+  backdrop-filter: blur(15px); /* Efeito Mosaico/Embaçado */
+  -webkit-backdrop-filter: blur(15px);
+  display:none;
+  justify-content:center;
+  align-items:center;
+  z-index:5000;
+}
+
+.overlay-material-nao-encontrado.ativo{
+  display:flex;
+}
+
+.overlay-content{
+  text-align:center;
+  color:#fff;
+  font-weight:bold;
+  transition: all 0.3s ease;
+}
+
+.overlay-content.pulsante {
+  background: #C0392B;
+  padding: 40px 60px;
+  border-radius: 20px;
+  border: 5px solid #fff;
+  animation: pulseRed 1.5s infinite;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+}
+
+.overlay-warning{
+  font-size:4vw;
+  margin-bottom:20px;
+}
+
+.overlay-material{
+  font-size:3.5vw;
+  margin-bottom:30px;
+}
+
+.overlay-pedido{
+  font-size:7vw;
+  color:#FF6B6B;
+  margin-bottom:30px;
+  font-weight:900;
+}
+
+/* Alterar cor para dar destaque dentro do card vermelho */
+.overlay-content.pulsante .overlay-pedido {
+  color: #fff;
+  text-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+}
+
+.overlay-vendedor{
+  font-size:2.8vw;
+  color:#FFD700;
+}
+</style>
+</head>
+
+<body>
+
+<div class="topo">
+  <img src="logo-topo.png">
+</div>
+
+<div class="container">
+
+  <div class="operadores-ref">
+    <strong>Referência de Operadores</strong>
+    <div>0 - JEAN</div>
+    <div>1 - ANDERSON</div>
+    <div>2 - FERNANDO</div>
+    <div>3 - VINICIUS</div>
+    <div>4 - KAYO</div>
+    <div>5 - LAILSON</div>
+    <div>6 - CRISTOVÃO</div>
+    <div>7 - AMILTON</div>
+    <div>8 - HENRIQUE</div>
+    <div>9 - LILIAN</div>
+  </div>
+
+  <input id="usuario" placeholder="Número do separador (Térreo)">
+
+  <div id="op-ativo-n1" class="operador-ativo">
+    Separador ativo: <span id="nome-n1"></span>
+  </div>
+
+  <input id="scanner" placeholder="Aguardando bipe..." disabled>
+
+  <button class="btn-relatorio" onclick="abrirHistorico()">Ver relatório</button>
+  <button class="btn-ranked" onclick="abrirRanked()">Ranking</button>
+  <button class="btn-andar" onclick="abrirAndar()">Primeiro andar</button>
+  <button class="btn-limpar" onclick="limparPedidos()">Limpar pedidos ativos</button>
+
+  <div class="cards" id="cards"></div>
+</div>
+
+<div class="pesquisa-wrap">
+  <input id="pesquisa" placeholder="Pesquisar pedido ativo">
+</div>
+
+<div class="btn-tv" onclick="toggleTV()">📺</div>
+
+<div class="modal" id="modalAndar">
+  <div class="modal-content">
+    <div class="modal-header">
+      <strong>Primeiro Andar</strong>
+      <span class="close" onclick="fecharAndar()">✖</span>
+    </div>
+    <input id="usuario2" placeholder="Número do separador (1º andar)">
+    <div id="op-ativo-n2" class="operador-ativo">
+      Separador ativo (1º andar): <span id="nome-n2"></span>
+    </div>
+    <input id="scanner2" placeholder="Aguardando bipe..." disabled>
+    <div id="card-andar2-container" style="margin-top: 20px;"></div>
+  </div>
+</div>
+
+<div class="modal" id="modalHistorico">
+  <div class="modal-content">
+    <div class="modal-header">
+      <strong>Relatório</strong>
+      <span class="close" onclick="fecharHistorico()">✖</span>
+    </div>
+    <div style="margin-bottom: 15px;">
+      <label>Filtrar por Data:</label>
+      <input type="date" id="filtroData" style="width: 100%; margin-top: 5px;">
+    </div>
+    <div style="margin-bottom: 15px;">
+      <label>Filtrar por Pedido:</label>
+      <input id="filtroPedido" placeholder="Número do pedido" style="width: 100%; margin-top: 5px;">
+    </div>
+    <button class="btn-relatorio" onclick="aplicarFiltroRelatorio()" style="margin-bottom: 15px;">Pesquisar</button>
+    <div id="paginacaoControles" style="display: none; margin-bottom: 15px; text-align: center;">
+      <button onclick="paginaAnterior()" id="btnAnterior" disabled>← Anterior</button>
+      <span id="paginaAtual" style="margin: 0 15px;">Página 1</span>
+      <button onclick="proximaPagina()" id="btnProxima">Próxima →</button>
+    </div>
+    <div id="listaHistorico"></div>
+    <button class="btn-limpar-hist" onclick="limparRelatorio()">Limpar relatório</button>
+  </div>
+</div>
+
+<div class="modal" id="modalAutenticacao" style="display: none;">
+  <div class="modal-content" style="background: white; max-width: 400px;">
+    <div class="modal-header">
+      <strong id="tituloAutenticacao">Autenticação</strong>
+      <span class="close" onclick="fecharAutenticacao()">✖</span>
+    </div>
+    <div id="conteudoAutenticacao"></div>
+  </div>
+</div>
+
+<div class="modal" id="modalRanked">
+  <div class="modal-content">
+    <div class="modal-header">
+      <strong>Ranking Mensal Automático</strong>
+      <span class="close" onclick="fecharRanked()">✖</span>
+    </div>
+    <div id="rankedAtual"></div>
+    <div id="rankedHistorico"></div>
+    <button class="btn-limpar-hist" onclick="limparRanked()">Zerar ranking</button>
+  </div>
+</div>
+
+<div class="modal" id="modalMaterialNaoEncontrado">
+  <div class="modal-content">
+    <div class="modal-header">
+      <strong>Material Não Encontrado</strong>
+      <span class="close" onclick="fecharModalMaterialNaoEncontrado()">✖</span>
+    </div>
+    <input id="pedidoMNE" placeholder="Número do pedido" style="width: 100%; padding: 10px; margin: 10px 0;" readonly>
+    <input id="codigoOperadorMNE" placeholder="Código do operador" style="width: 100%; padding: 10px; margin: 10px 0;">
+    <div id="nomeOperadorMNE" style="padding: 10px; background: #f0f0f0; border-radius: 4px; margin: 10px 0; display: none;"></div>
+    <input id="nomeMaterialMNE" placeholder="Nome do material" style="width: 100%; padding: 10px; margin: 10px 0;">
+    <textarea id="observacaoMNE" placeholder="Observação (Opcional)" style="width: 100%; padding: 10px; margin: 10px 0; resize: vertical; min-height: 80px;"></textarea>
+    <button onclick="registrarMaterialNaoEncontrado()" style="width: 100%; padding: 10px; background: #E67E22; color: white; border: none; cursor: pointer; margin-top: 10px;">Registrar</button>
+    <button onclick="fecharModalMaterialNaoEncontrado()" style="width: 100%; padding: 10px; margin-top: 10px; background: #C0392B; color: white; border: none; cursor: pointer;">Cancelar</button>
+  </div>
+</div>
+
+<div class="overlay-material-nao-encontrado" id="overlayMaterialNaoEncontrado">
+  <div class="overlay-content" id="overlayContentMNE">
+    <div class="overlay-warning">⚠️ Material (<span id="overlayMaterial">ABC123</span>) não encontrado</div>
+    <div class="overlay-pedido" id="overlayPedido">TEST-001</div>
+    <div class="overlay-vendedor">PROCURE SEU VENDEDOR</div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+import { getFirestore, collection, getDocs, onSnapshot, doc, setDoc, deleteDoc, addDoc, query, orderBy, limit, startAfter, where, getDoc } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+// Modo de segurança - desativa funcionalidades não críticas
+const FIRESTORE_SAFE_MODE = window.location.search.includes('safemode=true');
+
+if (FIRESTORE_SAFE_MODE) {
+  console.warn("⚠️ FIRESTORE SAFE MODE ATIVADO - Funcionalidades limitadas");
+}
+
+// Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyCNSZBX2dfNw5wSOq_aOFP6mZFa-XRh8Dw",
+  authDomain: "separa-brotas.firebaseapp.com",
+  projectId: "separa-brotas",
+  storageBucket: "separa-brotas.firebasestorage.app",
+  messagingSenderId: "750902488503",
+  appId: "1:750902488503:web:224918ed3a7970782e0c32"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Login anônimo
+signInAnonymously(auth).catch(err => console.error("Auth error:", err));
+
+// URL base da API
+const API_URL = window.location.origin;
+
+const usuarios = {
+  0: "JEAN", 1: "ANDERSON", 2: "FERNANDO", 3: "VINICIUS",
+  4: "KAYO", 5: "LAILSON", 6: "CRISTOVÃO", 7: "AMILTON", 8: "HENRIQUE", 9: "LILIAN"
+};
+
+const SENHA = "1617";
+
+// Cache com TTL de 120 segundos
+const cache = {
+  ranking: { data: null, timestamp: 0 },
+  historicoRanking: { data: null, timestamp: 0 }
+};
+const CACHE_TTL = 120000; // 120 segundos
+
+function isCacheValid(cacheKey) {
+  return cache[cacheKey].data && (Date.now() - cache[cacheKey].timestamp < CACHE_TTL);
+}
+
+function setCache(cacheKey, data) {
+  cache[cacheKey] = { data, timestamp: Date.now() };
+}
+
+// Offset entre relógio do servidor (horário de Brasília) e o do cliente
+let offsetServidorMs = 0;
+const agoraServidorMs = () => Date.now() + offsetServidorMs;
+
+// ===== DEBOUNCE HELPER =====
+function debounce(func, delay) {
+  let timeoutId;
+  return function(...args) {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => func(...args), delay);
+  };
+}
+
+let pedidos = {};
+let pedidosConfirmados = {};
+let relatorio = [];
+let ranked = { n1: {}, n2: {} };
+let historicoRanked = [];
+
+let operadorAtual = null;
+let operador2 = null;
+let alertadosMNE = new Set(); // Guarda os pedidos já alertados na TV para não repetir
+
+const usuario = document.getElementById("usuario");
+const scanner = document.getElementById("scanner");
+const usuario2 = document.getElementById("usuario2");
+const scanner2 = document.getElementById("scanner2");
+const cards = document.getElementById("cards");
+const campoPesquisa = document.getElementById("pesquisa");
+const campoPesquisaHistorico = document.getElementById("pesquisaHistorico");
+
+const opBoxN1 = document.getElementById("op-ativo-n1");
+const nomeN1 = document.getElementById("nome-n1");
+const opBoxN2 = document.getElementById("op-ativo-n2");
+const nomeN2 = document.getElementById("nome-n2");
+
+// ===== DISPARAR OVERLAY NA TV =====
+window.dispararAlertaMNETV = function(codigo, material) {
+  const overlay = document.getElementById("overlayMaterialNaoEncontrado");
+  const overlayContent = document.getElementById("overlayContentMNE");
+  document.getElementById("overlayMaterial").innerText = material || "DESCONHECIDO";
+  document.getElementById("overlayPedido").innerText = codigo;
+  
+  overlayContent.classList.add("pulsante");
+  overlay.classList.add("ativo");
+  
+  setTimeout(() => {
+    overlay.classList.remove("ativo");
+    overlayContent.classList.remove("pulsante");
+  }, 7000); 
+};
+
+// ===== INICIALIZAR LISTENERS DO FIRESTORE (REAL-TIME) =====
+let ultimosPedidos = {};
+
+onSnapshot(collection(db, "pedidosAtivos"), (snapshot) => {
+  pedidos = {};
+  
+  snapshot.forEach(doc => {
+    pedidos[doc.id] = doc.data();
+  });
+
+  // Verificando se há um NOVO pedido marcado como não encontrado (MNE)
+  snapshot.docChanges().forEach(change => {
+    const p = change.doc.data();
+    const c = change.doc.id;
+    
+    // Se o pedido foi adicionado ou modificado e está com MNE ativo
+    if (change.type === "added" || change.type === "modified") {
+      if (p.mne === true && !alertadosMNE.has(c)) {
+        alertadosMNE.add(c); // Registra que já foi exibido
+        if (document.body.classList.contains("modo-tv")) {
+          window.dispararAlertaMNETV(c, p.materialMne);
+        }
+      }
+      
+      // Se o MNE foi desativado (bipou de novo), removemos da lista
+      if (!p.mne && alertadosMNE.has(c)) {
+        alertadosMNE.delete(c);
+      }
+    }
+    
+    if (change.type === "removed") {
+      alertadosMNE.delete(c);
+    }
+  });
+
+  render();
+}, (error) => {
+  console.error("[SNAP][PEDIDOS_ATIVOS][ERROR]", error);
+});
+
+// ⚡ OTIMIZAÇÃO: Removido onSnapshot de pedidosConfirmados para economizar leituras
+console.log("[OTIMIZADO] Listener de pedidosConfirmados removido - economia de leituras ativa");
+
+// PESQUISAS
+campoPesquisa.addEventListener("input", debounce(render, 500));
+
+// ===== SINCRONIZAR HORÁRIO COM O SERVIDOR (BRASÍLIA) =====
+async function sincronizarHorarioServidor() {
+  try {
+    const resp = await fetch(`${API_URL}/api/agora`);
+    const data = await resp.json();
+    if (data && data.agora) {
+      offsetServidorMs = data.agora - Date.now();
+      console.log(`Offset servidor (Brasília): ${offsetServidorMs}ms`);
+    }
+  } catch (err) {
+    console.warn('Não foi possível sincronizar horário do servidor', err);
+  }
+}
+
+// ===== FOCO AUTOMÁTICO =====
+window.addEventListener("load", () => {
+  sincronizarHorarioServidor();
+  usuario.focus();
+});
+
+// ===== TÉRREO =====
+function tocarBipWebAudio() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.16);
+
+    osc.onended = () => {
+      if (ctx.state !== "closed") ctx.close();
+    };
+  } catch (err) {
+    console.warn("Falha ao tocar bip via WebAudio", err);
+  }
+}
+
+function tocarBip() {
+  const modalAndar = document.getElementById("modalAndar");
+  if (modalAndar && modalAndar.style.display === "flex") {
+    return; // Não toca se estamos no Primeiro Andar
+  }
+
+  tocarBipWebAudio();
+}
+
+usuario.addEventListener("input", debounce(() => {
+  const nome = usuarios[usuario.value];
+  if (nome) {
+    operadorAtual = nome;
+    nomeN1.innerText = nome;
+    opBoxN1.style.display = "block";
+    usuario.value = "";
+    scanner.disabled = false;
+    scanner.focus();
+  }
+}, 300));
+
+scanner.addEventListener("keydown", async (e) => {
+  if (e.key === "Enter") {
+    const c = scanner.value.trim();
+    scanner.value = "";
+    if (!c || !operadorAtual) return;
+
+    const agora = agoraServidorMs();
+    
+    if (!pedidos[c]) {
+      // 1º bip: começa em "separacao"
+      await setDoc(doc(db, "pedidosAtivos", c), {
+        status: "separacao",
+        iniciou: operadorAtual,
+        separadores: [operadorAtual],
+        ultimaAtualizacao: agora
+      });
+      await addDoc(collection(db, "relatorioPedidos"), {
+        pedido: c,
+        tipo: "n1",
+        operador: operadorAtual,
+        data: agora
+      });
+      tocarBip();
+    } else {
+      // 2º bip: muda para "confirmado"
+      const statusAtual = pedidos[c].status;
+      const separadoresAtuais = pedidos[c].separadores || [];
+      const iniciouAtual = pedidos[c].iniciou;
+      
+      // SE FOR MNE, VOLTA PARA SEPARAÇÃO (AMARELO) E REINICIA
+      if (statusAtual === "peca_nao_localizada" || pedidos[c].mne === true) {
+        await setDoc(doc(db, "pedidosAtivos", c), {
+          status: "separacao",
+          mne: false, // Tira a flag de erro
+          expiraMneEm: null, // Cancela o contador de sumir
+          materialMne: null,
+          operadorMne: null,
+          ultimaAtualizacao: agoraServidorMs()
+        }, { merge: true });
+        
+        // Registra no relatório o reinício
+        await addDoc(collection(db, "relatorioPedidos"), {
+          pedido: c,
+          tipo: "n1",
+          operador: operadorAtual,
+          data: agoraServidorMs()
+        });
+        
+        tocarBip();
+      } 
+      // CASO CONTRÁRIO, SEGUE FLUXO NORMAL DE SEPARAÇÃO PARA CONFIRMADO
+      else if (statusAtual === "separacao") {
+        // separacao → confirmado - USAR SERVIDOR COMO FONTE DA VERDADE
+        console.log("[CONFIRM][START]", { codigo: c, statusAtual, separadoresAtuais, iniciouAtual, operadorAtual });
+        try {
+          const response = await fetch(`${API_URL}/api/pedidos-confirmados/${c}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              iniciou: iniciouAtual,
+              finalizou: operadorAtual,
+              separadores: [...separadoresAtuais, operadorAtual],
+              andar2: pedidos[c]?.andar2 || null
+            })
+          });
+          const data = await response.json();
+          const tempoExpiracao = data.tempoExpiracao;
+          const agoraServidor = data.agora;
+          offsetServidorMs = agoraServidor - Date.now();
+          
+          if (!pedidos[c]) pedidos[c] = {};
+          pedidos[c].tempoExpiracao = tempoExpiracao;
+          pedidos[c].status = "confirmado";
+          pedidos[c].oculto = false;
+          pedidos[c].ultimaAtualizacao = agoraServidor;
+          pedidos[c].mne = false;
+          
+          const updateData = {
+            status: "confirmado",
+            finalizou: operadorAtual,
+            separadores: [...separadoresAtuais, operadorAtual],
+            tempoExpiracao: tempoExpiracao,
+            oculto: false,
+            ultimaAtualizacao: agoraServidor,
+            mne: false, // RESGATA DO MNE SE BIPADO
+            expiraMneEm: null
+          };
+          
+          if (iniciouAtual && iniciouAtual !== "undefined" && iniciouAtual !== "null") {
+            updateData.iniciou = iniciouAtual;
+          }
+          
+          await setDoc(doc(db, "pedidosAtivos", c), updateData, { merge: true });
+          tocarBip();
+
+          agendarRemocaoConfirmado(c, tempoExpiracao, agoraServidor);
+          
+        } catch (err) {
+          console.error("[CONFIRM][ERROR]", { codigo: c, err });
+          return;
+        }
+        
+        const iniciouOp = pedidos[c].iniciou;
+        if (iniciouOp && iniciouOp !== "undefined" && iniciouOp !== "null") {
+          ranked.n1[iniciouOp] = (ranked.n1[iniciouOp] || 0) + 1;
+        }
+        if (operadorAtual && operadorAtual !== "undefined" && operadorAtual !== "null" && iniciouOp !== operadorAtual) {
+          ranked.n1[operadorAtual] = (ranked.n1[operadorAtual] || 0) + 1;
+        }
+        await salvarRanking();
+      } else if (statusAtual === "confirmado") {
+        // confirmado → bipado novamente: volta para separação
+        const atualizadores = pedidos[c].atualizadores || [];
+        if (!atualizadores.includes(operadorAtual)) {
+          atualizadores.push(operadorAtual);
+        }
+        
+        await setDoc(doc(db, "pedidosAtivos", c), {
+          status: "separacao",
+          atualizadores: atualizadores,
+          ultimaAtualizacao: agoraServidorMs(),
+          mne: false, // RESGATA DO MNE
+          expiraMneEm: null
+        }, { merge: true });
+        
+        const card = document.getElementById(`card-${c}`);
+        if (card) {
+          card.style.backgroundColor = "";
+          card.style.color = "";
+        }
+        
+        const relatorioDocs = await getDocs(query(collection(db, "relatorioPedidos"), orderBy("data", "desc")));
+        let relatorioAtualizado = false;
+        
+        relatorioDocs.forEach(async (docSnap) => {
+          const data = docSnap.data();
+          if (data.pedido === c && !relatorioAtualizado) {
+            const participantes = data.participouAtualizacao || [];
+            if (!participantes.includes(operadorAtual)) {
+              participantes.push(operadorAtual);
+              await setDoc(doc(db, "relatorioPedidos", docSnap.id), {
+                participouAtualizacao: participantes
+              }, { merge: true });
+              relatorioAtualizado = true;
+            }
+          }
+        });
+      }
+      
+      if (statusAtual !== "confirmado" && statusAtual !== "peca_nao_localizada") {
+        await addDoc(collection(db, "relatorioPedidos"), {
+          pedido: c,
+          tipo: "n1",
+          operador: operadorAtual,
+          data: agora
+        });
+      }
+    }
+
+    operadorAtual = null;
+    opBoxN1.style.display = "none";
+    scanner.disabled = true;
+    usuario.focus(); 
+  }
+});
+
+// ===== PRIMEIRO ANDAR =====
+function abrirAndar() {
+  document.getElementById("modalAndar").style.display = "flex";
+  usuario2.focus();
+}
+function fecharAndar() {
+  document.getElementById("modalAndar").style.display = "none";
+}
+
+usuario2.addEventListener("input", debounce(() => {
+  const nome = usuarios[usuario2.value];
+  if (nome) {
+    operador2 = nome;
+    nomeN2.innerText = nome;
+    opBoxN2.style.display = "block";
+    usuario2.value = "";
+    scanner2.disabled = false;
+    scanner2.focus();
+  }
+}, 300));
+
+scanner2.addEventListener("keydown", async (e) => {
+  if (e.key === "Enter") {
+    const c = scanner2.value.trim();
+    scanner2.value = "";
+    if (!c || !operador2) return;
+
+    const agora = agoraServidorMs();
+
+    if (!pedidos[c]) {
+      await setDoc(doc(db, "pedidosAtivos", c), {
+        status: "separacao",
+        ultimaAtualizacao: agora
+      });
+      pedidos[c] = { status: "separacao" };
+    }
+
+    if (!pedidos[c].andar2) {
+      await setDoc(doc(db, "pedidosAtivos", c), {
+        andar2: { 
+          inicio: operador2,
+          finalizou: null
+        },
+        ultimaAtualizacao: agora,
+        mne: false, // Limpar MNE
+        expiraMneEm: null
+      }, { merge: true });
+      
+      const container = document.getElementById("card-andar2-container");
+      container.innerHTML = `
+        <div class="card separacao" id="card-andar2-${c}">
+          <strong>Pedido: ${c}</strong>
+          <div class="status-text">Separador: ${operador2}</div>
+          <div class="status-text">Status: Em separação</div>
+        </div>
+      `;
+    } else if (!pedidos[c].andar2.finalizou) {
+      const inicioAndar = pedidos[c].andar2.inicio;
+      if (inicioAndar && inicioAndar !== "undefined" && inicioAndar !== "null") {
+        ranked.n2[inicioAndar] = (ranked.n2[inicioAndar] || 0) + 1;
+      }
+      if (operador2 && operador2 !== "undefined" && operador2 !== "null" && inicioAndar !== operador2) {
+        ranked.n2[operador2] = (ranked.n2[operador2] || 0) + 1;
+      }
+      await salvarRanking();
+
+      await setDoc(doc(db, "pedidosAtivos", c), {
+        andar2: { 
+          finalizou: operador2
+        },
+        ultimaAtualizacao: agora,
+        mne: false,
+        expiraMneEm: null
+      }, { merge: true });
+      
+      const container = document.getElementById("card-andar2-container");
+      container.innerHTML = `
+        <div class="card confirmado" id="card-andar2-${c}">
+          <strong>Pedido: ${c}</strong>
+          <div class="status-text">Separador: ${operador2}</div>
+          <div class="status-text">Status: Confirmado</div>
+        </div>
+      `;
+      
+      setTimeout(() => {
+        container.innerHTML = "";
+      }, 5000);
+    } else {
+      const atualizadores = pedidos[c].atualizadoresAndar2 || [];
+      if (!atualizadores.includes(operador2)) {
+        atualizadores.push(operador2);
+      }
+      
+      await setDoc(doc(db, "pedidosAtivos", c), {
+        atualizadoresAndar2: atualizadores,
+        ultimaAtualizacao: agora,
+        mne: false,
+        expiraMneEm: null
+      }, { merge: true });
+      
+      const relatorioDocs = await getDocs(query(collection(db, "relatorioPedidos"), orderBy("data", "desc")));
+      let relatorioAtualizado = false;
+      
+      relatorioDocs.forEach(async (docSnap) => {
+        const data = docSnap.data();
+        if (data.pedido === c && data.tipo === "n2" && !relatorioAtualizado) {
+          const participantes = data.participouAtualizacao || [];
+          if (!participantes.includes(operador2)) {
+            participantes.push(operador2);
+            await setDoc(doc(db, "relatorioPedidos", docSnap.id), {
+              participouAtualizacao: participantes
+            }, { merge: true });
+            relatorioAtualizado = true;
+          }
+        }
+      });
+    }
+
+    if (pedidos[c] && (pedidos[c].status === "confirmado" || pedidos[c].status === "peca_nao_localizada" || pedidos[c].mne)) {
+      await setDoc(doc(db, "pedidosAtivos", c), {
+        status: "separacao",
+        ultimaAtualizacao: agora,
+        mne: false,
+        expiraMneEm: null
+      }, { merge: true });
+    }
+
+    await addDoc(collection(db, "relatorioPedidos"), {
+      pedido: c,
+      tipo: "n2",
+      operador: operador2,
+      data: agora
+    });
+
+    operador2 = null;
+    opBoxN2.style.display = "none";
+    scanner2.disabled = true;
+    usuario2.focus();
+  }
+});
+
+// ===== RENDER =====
+function render() {
+  cards.innerHTML = "";
+  const modoTV = document.body.classList.contains("modo-tv");
+  const filtro = campoPesquisa.value.trim();
+
+  if (modoTV) window.scrollTo({ top: 0, behavior: "auto" });
+
+  const agora = agoraServidorMs();
+  
+  let pedidosFiltrados = Object.entries(pedidos);
+  
+  if (filtro) {
+    pedidosFiltrados = pedidosFiltrados.filter(([c]) => c.includes(filtro));
+    const hoje = new Date(agora).toDateString();
+    relatorio.forEach(item => {
+      const dataItem = new Date(item.data).toDateString();
+      if (dataItem === hoje && item.pedido && item.pedido.includes(filtro)) {
+        if (!pedidosFiltrados.find(([c]) => c === item.pedido)) {
+          pedidosFiltrados.push([item.pedido, { 
+            status: "histórico",
+            tipo: item.tipo,
+            operador: item.operador,
+            ultimaAtualizacao: item.data
+          }]);
+        }
+      }
+    });
+  } else {
+    pedidosFiltrados = pedidosFiltrados.filter(([c, p]) => p.status !== "histórico");
+  }
+
+  const normalizarTempo = (valor) => {
+    if (!valor) return null;
+    if (typeof valor === "number") return valor;
+    if (typeof valor.toMillis === "function") return valor.toMillis();
+    return null;
+  };
+
+  const ultimaData = (pedido) => {
+    const candidatos = [
+      normalizarTempo(pedido?.ultimaAtualizacao),
+      normalizarTempo(pedido?.registradoEm),
+      normalizarTempo(pedido?.data),
+      normalizarTempo(pedido?.tempoExpiracao)
+    ].filter(v => typeof v === "number");
+    return candidatos.length ? Math.max(...candidatos) : 0;
+  };
+
+  pedidosFiltrados.sort(([, a], [, b]) => {
+    const timeA = a.ultimaAtualizacao || 0;
+    const timeB = b.ultimaAtualizacao || 0;
+    return timeB - timeA;
+  });
+
+  const lista = pedidosFiltrados;
+
+  if (modoTV) {
+    const grid = document.createElement("div");
+    grid.className = "tv-grid";
+
+    const headerSep = document.createElement("div");
+    headerSep.className = "tv-header";
+    headerSep.innerHTML = `<div class="tv-title separacao-title">Pedidos em Separação</div>`;
+
+    const headerConf = document.createElement("div");
+    headerConf.className = "tv-header";
+    headerConf.innerHTML = `<div class="tv-title confirmado-title">Pedidos Confirmados</div>`;
+
+    const colSep1 = document.createElement("div");
+    colSep1.className = "tv-col";
+
+    const colSep2 = document.createElement("div");
+    colSep2.className = "tv-col";
+
+    const colConfirmado1 = document.createElement("div");
+    colConfirmado1.className = "tv-col";
+
+    const colConfirmado2 = document.createElement("div");
+    colConfirmado2.className = "tv-col";
+
+    let contadorSep = 0;
+    let contadorConf = 0;
+
+    lista.forEach(([c, p]) => {
+      const statusTexto = (p.status === "peca_nao_localizada" || p.mne) ? "Peça não localizada" : (p.status === "confirmado" ? "Confirmado" : p.status === "histórico" ? "Histórico" : "Em separação");
+      const d = document.createElement("div");
+      
+      const classeMne = p.mne ? " mne-ativo" : "";
+      d.className = "card " + p.status + classeMne;
+      d.id = `card-${c}`;
+      
+      d.innerHTML = `
+        <span class="pedido-label">Pedido: </span>${c}
+        <div class="status-text">Status: ${statusTexto}</div>
+        
+        ${p.mne ? `
+          <div class="info-operador" style="color:#FFF; background:rgba(0,0,0,0.3); padding:6px; border-radius:4px; margin-top:8px; font-size:2vw;">
+            ⚠️ Falta: <b>${p.materialMne}</b> <br>👤 Op: ${p.operadorMne}
+          </div>
+        ` : ""}
+
+        ${p.status === "histórico" ? `<div class="info-operador">Tipo: ${p.tipo === "n1" ? "Térreo" : "1º Andar"}</div>` : ""}
+        ${p.status === "histórico" ? `<div class="info-operador">Operador: ${p.operador}</div>` : ""}
+        ${p.iniciou ? `<div class="info-operador">Térreo — Iniciou: ${p.iniciou}</div>` : ""}
+        ${p.finalizou ? `<div class="info-operador">Térreo — Finalizou: ${p.finalizou}</div>` : ""}
+        ${p.andar2 ? `
+          <div class="info-operador">1º Andar — Iniciou: ${p.andar2.inicio}</div>
+          ${p.andar2.finalizou ? `<div class="info-operador">1º Andar — Finalizou: ${p.andar2.finalizou}</div>` : ""}
+        ` : ""}
+  ${p.status === "confirmado" && p.tempoExpiracao ? `<div class="timer" id="timer-${c}"></div>` : ""}
+      `;
+      
+      if (p.status === "separacao" || p.status === "peca_nao_localizada") {
+        if (contadorSep % 2 === 0) {
+          d.classList.add("col1");
+          colSep1.appendChild(d);
+        } else {
+          d.classList.add("col2");
+          colSep2.appendChild(d);
+        }
+        contadorSep++;
+      } else if (p.status === "confirmado") {
+        if (contadorConf % 2 === 0) {
+          d.classList.add("col3");
+          colConfirmado1.appendChild(d);
+        } else {
+          d.classList.add("col4");
+          colConfirmado2.appendChild(d);
+        }
+        contadorConf++;
+      } else {
+        if (contadorConf % 2 === 0) {
+          d.classList.add("col3");
+          colConfirmado1.appendChild(d);
+        } else {
+          d.classList.add("col4");
+          colConfirmado2.appendChild(d);
+        }
+        contadorConf++;
+      }
+    });
+
+    grid.appendChild(headerSep);
+    grid.appendChild(headerConf);
+    grid.appendChild(colSep1);
+    grid.appendChild(colSep2);
+    grid.appendChild(colConfirmado1);
+    grid.appendChild(colConfirmado2);
+    cards.appendChild(grid);
+  } else {
+    lista.forEach(([c, p]) => {
+      const statusTexto = (p.status === "peca_nao_localizada" || p.mne) ? "Peça não localizada" : (p.status === "confirmado" ? "Confirmado" : p.status === "histórico" ? "Histórico" : "Em separação");
+      const d = document.createElement("div");
+      
+      const classeMne = p.mne ? " mne-ativo" : "";
+      d.className = "card " + p.status + classeMne;
+      d.id = `card-${c}`;
+      
+      d.innerHTML = `
+        <button class="btn-material-nao-encontrado" onclick="abrirModalMaterialNaoEncontrado('${c}')">✖</button>
+        <button class="btn-lixeira" onclick="apagarPedido('${c}')">🗑</button>
+        Pedido: ${c}
+        <div class="status-text">Status: ${statusTexto}</div>
+        
+        ${p.mne ? `
+          <div class="info-operador" style="color:#FFF; background:rgba(0,0,0,0.3); padding:6px; border-radius:4px; margin-top:8px;">
+            ⚠️ Falta: <b>${p.materialMne}</b> <br>👤 Op: ${p.operadorMne}
+          </div>
+        ` : ""}
+
+        ${p.status === "histórico" ? `<div class="info-operador">Tipo: ${p.tipo === "n1" ? "Térreo" : "1º Andar"}</div>` : ""}
+        ${p.status === "histórico" ? `<div class="info-operador">Operador: ${p.operador}</div>` : ""}
+        ${p.iniciou ? `<div class="info-operador">Térreo — Iniciou: ${p.iniciou}</div>` : ""}
+        ${p.finalizou ? `<div class="info-operador">Térreo — Finalizou: ${p.finalizou}</div>` : ""}
+        ${p.andar2 ? `
+          <div class="info-operador">1º Andar — Iniciou: ${p.andar2.inicio}</div>
+          ${p.andar2.finalizou ? `<div class="info-operador">1º Andar — Finalizou: ${p.andar2.finalizou}</div>` : ""}
+        ` : ""}
+  ${p.status === "confirmado" && p.tempoExpiracao ? `<div class="timer" id="timer-${c}"></div>` : ""}
+      `;
+      cards.appendChild(d);
+    });
+  }
+}
+
+window.render = render;
+
+// ===== AGENDAR REMOÇÃO APENAS NA COLEÇÃO pedidosConfirmados =====
+const confirmadosTimeouts = {};
+function agendarRemocaoConfirmado(codigo, tempoExpiracao, agoraServidor = null) {
+  if (confirmadosTimeouts[codigo]) {
+    clearTimeout(confirmadosTimeouts[codigo]);
+  }
+  const referencia = agoraServidor !== null ? agoraServidor : agoraServidorMs();
+  const tempoAteExpirar = tempoExpiracao - referencia;
+  if (tempoAteExpirar <= 0) {
+    removerConfirmado(codigo);
+    return;
+  }
+  confirmadosTimeouts[codigo] = setTimeout(() => {
+    removerConfirmado(codigo);
+    delete confirmadosTimeouts[codigo];
+  }, tempoAteExpirar);
+}
+
+async function removerConfirmado(codigo) {
+  try {
+    await fetch(`${API_URL}/api/pedidos-confirmados/${codigo}`, { method: 'DELETE' });
+    await fetch(`${API_URL}/api/pedidos/${codigo}`, { method: 'DELETE' });
+  } catch (err) {
+    console.error('[CONFIRM][DELETE_EXPIRADO][ERROR]', { codigo, err });
+  }
+}
+
+// ===== ATUALIZAR TIMER VISUALMENTE E VERIFICAR AUTO-EXCLUSÃO MNE =====
+function atualizarTimerVisual() {
+  const agora = agoraServidorMs();
+  Object.entries(pedidos).forEach(([c, p]) => {
+    if (p && p.tempoExpiracao && p.status === "confirmado") {
+      const tempoRestante = p.tempoExpiracao - agora;
+      const timerEl = document.getElementById(`timer-${c}`);
+      if (timerEl) {
+        if (tempoRestante > 0) {
+          const minutos = Math.floor(tempoRestante / 60000);
+          const segundos = Math.floor((tempoRestante % 60000) / 1000);
+          timerEl.innerText = `Tempo restante: ${minutos}m ${segundos}s`;
+        } else {
+          removerConfirmado(c);
+          delete pedidos[c];
+          render();
+        }
+      }
+    }
+
+    if (p && p.mne && p.expiraMneEm) {
+      if (agora >= p.expiraMneEm) {
+        deleteDoc(doc(db, "pedidosAtivos", c)).catch(err => console.error(err));
+        delete pedidos[c];
+        render();
+      }
+    }
+  });
+}
+
+setInterval(atualizarTimerVisual, 1000);
+
+// ===== SALVAR RANKING =====
+async function salvarRanking() {
+  try {
+    window.ranked = ranked;
+    await setDoc(doc(db, "ranking", "mesAtual"), ranked, { merge: true });
+  } catch (error) {
+    console.error("Erro ao salvar ranking:", error);
+  }
+}
+
+window.ranked = ranked;
+window.historicoRanked = historicoRanked;
+
+async function limparRankingFirestore() {
+  try {
+    await setDoc(doc(db, "ranking", "mesAtual"), { n1: {}, n2: {} });
+  } catch (error) {
+    console.error("Erro ao limpar ranking:", error);
+  }
+}
+
+// ===== HISTÓRICO =====
+function abrirHistorico() {
+  if (FIRESTORE_SAFE_MODE) {
+    alert("⚠️ Relatório desativado no modo de segurança");
+    return;
+  }
+  if (prompt("Senha:") !== SENHA) return;
+  document.getElementById("modalHistorico").style.display = "flex";
+  document.getElementById("listaHistorico").innerHTML = "<p>Use os filtros acima para pesquisar.</p>";
+}
+function fecharHistorico() {
+  document.getElementById("modalHistorico").style.display = "none";
+}
+
+async function aplicarFiltroRelatorio() {
+  alert("⚠️ Relatório temporariamente desativado para economizar leituras do Firestore");
+  return;
+}
+
+async function carregarPaginaRelatorio() {
+  const l = document.getElementById("listaHistorico");
+  l.innerHTML = `
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p>Carregando relatório...</p>
+    </div>
+  `;
+  
+  const { filtroData, filtroPedido } = window.filtroAtualRelatorio;
+  const ITENS_POR_PAGINA = 10;
+  
+  try {
+    const params = new URLSearchParams({
+      itensPorPagina: ITENS_POR_PAGINA,
+      pagina: window.paginaAtualRelatorio
+    });
+    
+    if (filtroData) params.append('filtroData', filtroData);
+    if (filtroPedido) params.append('filtroPedido', filtroPedido);
+    if (window.ultimoDocIdRelatorio) params.append('ultimoDocId', window.ultimoDocIdRelatorio);
+    
+    const response = await fetch(`${API_URL}/api/relatorio/buscar?${params.toString()}`);
+    const resultado = await response.json();
+    
+    window.ultimoDocIdRelatorio = resultado.ultimoDocId;
+    
+    document.getElementById("paginacaoControles").style.display = resultado.dados.length > 0 ? "block" : "none";
+    document.getElementById("btnAnterior").disabled = window.paginaAtualRelatorio === 1;
+    document.getElementById("btnProxima").disabled = !resultado.temMais;
+    document.getElementById("paginaAtual").textContent = `Página ${window.paginaAtualRelatorio} (${resultado.totalNaPagina} resultados) - 💰 ${resultado.totalNaPagina} leituras`;
+    
+    renderHistorico(resultado.dados);
+  } catch (error) {
+    console.error("[RELATORIO] Erro ao buscar:", error);
+    l.innerHTML = `<p>Erro ao carregar relatório: ${error.message}</p>`;
+  }
+}
+
+async function proximaPagina() {
+  window.paginaAtualRelatorio++;
+  await carregarPaginaRelatorio();
+}
+
+async function paginaAnterior() {
+  if (window.paginaAtualRelatorio > 1) {
+    window.paginaAtualRelatorio--;
+    window.ultimoDocIdRelatorio = null;
+    
+    if (window.paginaAtualRelatorio > 1) {
+      alert("⚠️ Para voltar páginas, use o botão 'Limpar' e pesquise novamente");
+      window.paginaAtualRelatorio = 1;
+    }
+    
+    await carregarPaginaRelatorio();
+  }
+}
+
+window.aplicarFiltroRelatorio = aplicarFiltroRelatorio;
+window.proximaPagina = proximaPagina;
+window.paginaAnterior = paginaAnterior;
+window.limparRelatorio = limparRelatorio;
+window.fecharHistorico = fecharHistorico;
+
+function limparRelatorio() {
+  alert("⚠️ Relatório temporariamente desativado para economizar leituras do Firestore");
+  return;
+}
+function renderHistorico(dadosRelatorio) {
+  const l = document.getElementById("listaHistorico");
+  l.innerHTML = "";
+
+  if (!dadosRelatorio || dadosRelatorio.length === 0) {
+    l.innerHTML = `
+      <div style="text-align:center; padding:30px; color:#666;">
+        <p style="font-size:18px; margin-bottom:10px;">📋</p>
+        <p style="font-weight:bold;">Nenhum resultado encontrado</p>
+        <p style="font-size:13px; margin-top:5px;">Tente ajustar os filtros de busca</p>
+      </div>
+    `;
+    return;
+  }
+
+  const mapa = {};
+
+  dadosRelatorio.forEach(r => {
+    if (!mapa[r.pedido]) mapa[r.pedido] = { eventos: [] };
+
+    if (r.tipo === "n1") {
+      mapa[r.pedido].eventos.push(r);
+    }
+
+    if (r.tipo === "n2") {
+      mapa[r.pedido].andar2 = r;
+    }
+  });
+
+  Object.keys(mapa)
+    .filter(p => {
+      const item = mapa[p];
+      return item.eventos.length >= 2;
+    })
+    .forEach(pedido => {
+      const d = document.createElement("div");
+      d.className = "historico-card";
+
+      const eventos = mapa[pedido].eventos;
+      const n2 = mapa[pedido].andar2;
+      
+      const primeiroEvento = eventos[0];
+      const segundoEvento = eventos[1];
+      
+      const separadores = eventos.map(e => e.operador).filter((v, i, a) => a.indexOf(v) === i);
+      const participantes = eventos.find(e => e.participouAtualizacao)?.participouAtualizacao || [];
+
+      d.innerHTML = `
+        <div class="historico-pedido">#${pedido}</div>
+        <div class="historico-info">
+          <strong>Separado:</strong> ${primeiroEvento?.operador || 'N/A'}<br>
+          <small>${primeiroEvento ? new Date(primeiroEvento.data).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : ''}</small>
+        </div>
+        <div class="historico-info">
+          <strong>Confirmado:</strong> ${segundoEvento?.operador || 'N/A'}<br>
+          <small>${segundoEvento ? new Date(segundoEvento.data).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : ''}</small>
+        </div>
+        <div class="historico-info">
+          <strong>🔽 Detalhes</strong>
+        </div>
+        <div class="historico-detalhes">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+            <div>
+              <strong>📋 Primeira Separação:</strong><br>
+              Operador: ${primeiroEvento?.operador || 'N/A'}<br>
+              Data: ${primeiroEvento ? new Date(primeiroEvento.data).toLocaleDateString('pt-BR') : ''}<br>
+              Hora: ${primeiroEvento ? new Date(primeiroEvento.data).toLocaleTimeString('pt-BR') : ''}
+            </div>
+            <div>
+              <strong>✅ Confirmação:</strong><br>
+              Operador: ${segundoEvento?.operador || 'N/A'}<br>
+              Data: ${segundoEvento ? new Date(segundoEvento.data).toLocaleDateString('pt-BR') : ''}<br>
+              Hora: ${segundoEvento ? new Date(segundoEvento.data).toLocaleTimeString('pt-BR') : ''}
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <strong>👥 Separadores envolvidos:</strong> ${separadores.join(", ") || "N/A"}
+          </div>
+          ${participantes.length > 0 ? `
+          <div style="margin-top:10px;">
+            <strong>🔄 Participou da atualização:</strong> ${participantes.join(", ")}
+          </div>
+          ` : ""}
+          ${n2 ? `
+          <div style="margin-top:10px;">
+            <strong>🏢 1º Andar:</strong> ${n2.operador}<br>
+            Data: ${new Date(n2.data).toLocaleDateString('pt-BR')} ${new Date(n2.data).toLocaleTimeString('pt-BR')}
+          </div>
+          ` : `<div style="margin-top:10px; color:#999;">Sem participação do 1º andar</div>`}
+        </div>
+      `;
+
+      d.addEventListener('click', function() {
+        this.classList.toggle('expandido');
+      });
+
+      l.appendChild(d);
+    });
+}
+
+window.renderHistorico = renderHistorico;
+
+// ===== UTIL =====
+async function apagarPedido(c) {
+  return new Promise(async (resolve) => {
+    const modal = document.getElementById("modalAutenticacao");
+    const conteudo = document.getElementById("conteudoAutenticacao");
+    const titulo = document.getElementById("tituloAutenticacao");
+    
+    titulo.textContent = "Código do Operador";
+    conteudo.innerHTML = `
+      <input type="text" id="inputCodigoOp" placeholder="Digite o código do operador" style="width: 100%; padding: 10px; margin: 10px 0;">
+      <button onclick="validarCodigoOperador('${c}')" style="width: 100%; padding: 10px; background: #1F4E8C; color: white; border: none; cursor: pointer;">Continuar</button>
+      <button onclick="fecharAutenticacao()" style="width: 100%; padding: 10px; margin-top: 10px; background: #C0392B; color: white; border: none; cursor: pointer;">Cancelar</button>
+    `;
+    modal.style.display = "flex";
+  });
+}
+
+async function validarCodigoOperador(c) {
+  const codigoOperador = document.getElementById("inputCodigoOp").value.trim();
+  const nomeOperador = usuarios[codigoOperador];
+  
+  if (!nomeOperador) {
+    alert("Operador inválido.");
+    return;
+  }
+  
+  const senhaDoc = await getDoc(doc(db, "senhasOperadores", codigoOperador));
+  
+  if (!senhaDoc.exists()) {
+    criarSenhaOperador(c, codigoOperador, nomeOperador);
+  } else {
+    validarSenhaOperador(c, codigoOperador, nomeOperador, senhaDoc.data().senha);
+  }
+}
+
+function criarSenhaOperador(c, codigoOperador, nomeOperador) {
+  const titulo = document.getElementById("tituloAutenticacao");
+  const conteudo = document.getElementById("conteudoAutenticacao");
+  
+  titulo.textContent = `Criar Senha - ${nomeOperador}`;
+  conteudo.innerHTML = `
+    <p style="margin-bottom: 10px;">Operador ainda não tem senha. Crie uma agora:</p>
+    <input type="password" id="inputNovaSenha" placeholder="Nova senha" style="width: 100%; padding: 10px; margin: 10px 0;">
+    <input type="password" id="inputConfirmaSenha" placeholder="Confirme a senha" style="width: 100%; padding: 10px; margin-bottom: 10px;">
+    <button onclick="salvarNovaSenha('${c}', '${codigoOperador}', '${nomeOperador}')" style="width: 100%; padding: 10px; background: #1F4E8C; color: white; border: none; cursor: pointer;">Salvar Senha</button>
+    <button onclick="fecharAutenticacao()" style="width: 100%; padding: 10px; margin-top: 10px; background: #C0392B; color: white; border: none; cursor: pointer;">Cancelar</button>
+  `;
+}
+
+async function salvarNovaSenha(c, codigoOperador, nomeOperador) {
+  const novaSenha = document.getElementById("inputNovaSenha").value;
+  const confirmaSenha = document.getElementById("inputConfirmaSenha").value;
+  
+  if (!novaSenha || novaSenha.length < 4) {
+    alert("A senha deve ter pelo menos 4 caracteres.");
+    return;
+  }
+  
+  if (novaSenha !== confirmaSenha) {
+    alert("As senhas não coincidem.");
+    return;
+  }
+  
+  await setDoc(doc(db, "senhasOperadores", codigoOperador), {
+    senha: novaSenha,
+    nome: nomeOperador,
+    dataCriacao: Date.now()
+  });
+  
+  pedirSenhaSeparador(c, codigoOperador, nomeOperador);
+}
+
+function validarSenhaOperador(c, codigoOperador, nomeOperador, senhaCorreta) {
+  const titulo = document.getElementById("tituloAutenticacao");
+  const conteudo = document.getElementById("conteudoAutenticacao");
+  
+  titulo.textContent = `Senha do Operador - ${nomeOperador}`;
+  conteudo.innerHTML = `
+    <input type="password" id="inputSenhaOp" placeholder="Digite sua senha" style="width: 100%; padding: 10px; margin: 10px 0;">
+    <button onclick="verificarSenhaOperador('${c}', '${codigoOperador}', '${nomeOperador}', '${senhaCorreta}')" style="width: 100%; padding: 10px; background: #1F4E8C; color: white; border: none; cursor: pointer;">Continuar</button>
+    <button onclick="fecharAutenticacao()" style="width: 100%; padding: 10px; margin-top: 10px; background: #C0392B; color: white; border: none; cursor: pointer;">Cancelar</button>
+  `;
+}
+
+function verificarSenhaOperador(c, codigoOperador, nomeOperador, senhaCorreta) {
+  const senhaInformada = document.getElementById("inputSenhaOp").value;
+  
+  if (senhaInformada !== senhaCorreta) {
+    alert("Senha incorreta.");
+    return;
+  }
+  
+  pedirSenhaSeparador(c, codigoOperador, nomeOperador);
+}
+
+function pedirSenhaSeparador(c, codigoOperador, nomeOperador) {
+  const titulo = document.getElementById("tituloAutenticacao");
+  const conteudo = document.getElementById("conteudoAutenticacao");
+  
+  titulo.textContent = "Senha do Separador";
+  conteudo.innerHTML = `
+    <input type="password" id="inputSenhaSep" placeholder="Digite a senha do separador" style="width: 100%; padding: 10px; margin: 10px 0;">
+    <button onclick="confirmarExclusao('${c}', '${codigoOperador}', '${nomeOperador}')" style="width: 100%; padding: 10px; background: #1F4E8C; color: white; border: none; cursor: pointer;">Excluir Pedido</button>
+    <button onclick="fecharAutenticacao()" style="width: 100%; padding: 10px; margin-top: 10px; background: #C0392B; color: white; border: none; cursor: pointer;">Cancelar</button>
+  `;
+}
+
+async function confirmarExclusao(c, codigoOperador, nomeOperador) {
+  const senhaSeparador = document.getElementById("inputSenhaSep").value;
+  
+  if (senhaSeparador !== SENHA) {
+    alert("Senha do separador incorreta.");
+    return;
+  }
+  
+  await addDoc(collection(db, "auditoriaExclusoes"), {
+    pedido: c,
+    operador: nomeOperador,
+    codigoOperador: codigoOperador,
+    dataExclusao: Date.now(),
+    timestamp: new Date().toISOString()
+  });
+  
+  console.log("[DELETE][PEDIDO_ATIVO]", { codigo: c, operador: nomeOperador });
+  await deleteDoc(doc(db, "pedidosAtivos", c));
+  
+  fecharAutenticacao();
+  alert("Pedido excluído com sucesso.");
+}
+
+function fecharAutenticacao() {
+  document.getElementById("modalAutenticacao").style.display = "none";
+}
+
+window.apagarPedido = apagarPedido;
+
+document.addEventListener("apagarPedido", async (e) => {
+  const c = e.detail;
+  await deleteDoc(doc(db, "pedidosAtivos", c));
+});
+
+// ===== MATERIAL NÃO ENCONTRADO =====
+function abrirModalMaterialNaoEncontrado(codigo) {
+  document.getElementById("pedidoMNE").value = codigo;
+  document.getElementById("codigoOperadorMNE").value = "";
+  document.getElementById("nomeMaterialMNE").value = "";
+  document.getElementById("observacaoMNE").value = "";
+  document.getElementById("nomeOperadorMNE").style.display = "none";
+  document.getElementById("nomeOperadorMNE").innerText = "";
+  document.getElementById("modalMaterialNaoEncontrado").style.display = "flex";
+  document.getElementById("codigoOperadorMNE").focus();
+}
+
+function fecharModalMaterialNaoEncontrado() {
+  document.getElementById("modalMaterialNaoEncontrado").style.display = "none";
+}
+
+document.getElementById("codigoOperadorMNE")?.addEventListener("input", function() {
+  const codigo = this.value.trim();
+  const nomeOperador = usuarios[codigo];
+  const nomeBox = document.getElementById("nomeOperadorMNE");
+  
+  if (nomeOperador) {
+    nomeBox.innerText = `Operador: ${nomeOperador}`;
+    nomeBox.style.display = "block";
+    document.getElementById("nomeMaterialMNE").focus();
+  } else {
+    nomeBox.style.display = "none";
+  }
+});
+
+async function registrarMaterialNaoEncontrado() {
+  const codigo = document.getElementById("pedidoMNE").value.trim();
+  const codigoOperador = document.getElementById("codigoOperadorMNE").value.trim();
+  const nomeMaterial = document.getElementById("nomeMaterialMNE").value.trim();
+  const observacao = document.getElementById("observacaoMNE").value.trim();
+  
+  const nomeOperador = usuarios[codigoOperador];
+  
+  if (!codigo || !codigoOperador || !nomeMaterial) {
+    alert("Preencha todos os campos obrigatórios (Pedido, Operador, Material).");
+    return;
+  }
+  
+  if (!nomeOperador) {
+    alert("Operador inválido.");
+    return;
+  }
+  
+  const agora = agoraServidorMs();
+  
+  try {
+    await addDoc(collection(db, "materiaisNaoEncontrados"), {
+      pedido: codigo,
+      operador: nomeOperador,
+      codigoOperador: codigoOperador,
+      material: nomeMaterial,
+      observacao: observacao || null,
+      data: agora,
+      timestamp: new Date().toISOString()
+    });
+    
+    await setDoc(doc(db, "pedidosAtivos", codigo), {
+      status: "peca_nao_localizada",
+      mne: true,
+      materialMne: nomeMaterial,
+      operadorMne: nomeOperador,
+      expiraMneEm: agora + 300000, 
+      ultimaAtualizacao: agora
+    }, { merge: true });
+
+    fecharModalMaterialNaoEncontrado();
+    
+    // Mostra um aviso rápido na tela normal
+    if (!document.body.classList.contains("modo-tv")) {
+      alert("Material não encontrado registrado! Alerta acionado na TV.");
+    }
+  } catch (err) {
+    console.error("[MNE] Erro ao registrar:", err);
+    alert("Erro ao registrar material não encontrado.");
+  }
+}
+
+window.abrirModalMaterialNaoEncontrado = abrirModalMaterialNaoEncontrado;
+window.fecharModalMaterialNaoEncontrado = fecharModalMaterialNaoEncontrado;
+window.registrarMaterialNaoEncontrado = registrarMaterialNaoEncontrado;
+
+function limparPedidos() {
+  if (prompt("Senha:") === SENHA) {
+    console.log("[LIMPAR][PEDIDOS_ATIVOS]");
+    fetch(`${API_URL}/api/pedidos-limpar`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ senha: SENHA })
+    }).then(() => render());
+  }
+}
+function toggleTV() {
+  document.body.classList.toggle("modo-tv");
+  render();
+}
+</script>
+
+<script>
+window.abrirAndar = function() {
+  document.getElementById("modalAndar").style.display = "flex";
+}
+window.fecharAndar = function() {
+  document.getElementById("modalAndar").style.display = "none";
+}
+window.abrirHistorico = function() {
+  if (prompt("Senha:") !== "1617") return;
+  document.getElementById("modalHistorico").style.display = "flex";
+  window.renderHistorico();
+}
+window.fecharHistorico = function() {
+  document.getElementById("modalHistorico").style.display = "none";
+}
+window.limparRelatorio = function() {
+  alert("⚠️ Relatório temporariamente desativado para economizar leituras do Firestore");
+  return;
+}
+window.apagarPedido = function(c) {
+  if (confirm("Apagar pedido " + c + "?")) {
+    const event = new CustomEvent("apagarPedido", { detail: c });
+    document.dispatchEvent(event);
+  }
+}
+window.limparPedidos = function() {
+  if (prompt("Senha:") === "1617") {
+    fetch(window.location.origin + "/api/pedidos-limpar", {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ senha: "1617" })
+    }).then(() => window.render());
+  }
+}
+window.toggleTV = function() {
+  document.body.classList.toggle("modo-tv");
+  window.render();
+}
+window.abrirRanked = async function() {
+  alert("⚠️ Ranking temporariamente desativado para economizar leituras do Firestore");
+  return;
+}
+window.fecharRanked = function() {
+  document.getElementById("modalRanked").style.display="none";
+}
+window.limparRanked = function() {
+  if(prompt("Senha:")!=="1617") {
+    return;
+  }
+  ranked={ n1:{}, n2:{} };
+  limparRankingFirestore();
+  window.renderRanked();
+}
+window.listarRank = function(obj){
+  let html="<div class='ranked-box'>";
+  const lista=Object.entries(obj)
+    .filter(([nome]) => nome && nome !== "undefined" && nome !== "null") 
+    .sort((a,b)=>b[1]-a[1]);
+  lista.forEach(([nome,pontos])=> html+=`${usuarios[nome] || nome}: ${pontos}<br>`);
+  html+="</div>";
+  return html;
+}
+window.renderRanked = function(){
+  const box=document.getElementById("rankedAtual");
+  const hist=document.getElementById("rankedHistorico");
+
+  const n1 = (window.ranked && window.ranked.n1) || {};
+  const n2 = (window.ranked && window.ranked.n2) || {};
+
+  box.innerHTML=`
+    <h3>Mês Atual — Térreo</h3>
+    ${window.listarRank(n1)}
+    <h3>Mês Atual — 1º Andar</h3>
+    ${window.listarRank(n2)}
+  `;
+
+  hist.innerHTML="<h3>Histórico Mensal</h3>";
+
+  if (window.historicoRanked && window.historicoRanked.length > 0) {
+    window.historicoRanked.forEach(reg=>{
+      const rankingN1 = (reg.ranking && reg.ranking.n1) || {};
+      const rankingN2 = (reg.ranking && reg.ranking.n2) || {};
+      
+      hist.innerHTML+=`
+        <div class="ranked-box">
+          <strong>${reg.mes}</strong><br><br>
+          <u>Térreo</u><br>${window.listarRank(rankingN1)}
+          <u>1º Andar</u><br>${window.listarRank(rankingN2)}
+        </div>
+      `;
+    });
+  } else {
+    hist.innerHTML += "<p>Sem histórico ainda</p>";
+  }
+}
+</script>
+
+</body>
+</html>

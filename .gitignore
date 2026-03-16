@@ -1,0 +1,4 @@
+node_modules/
+*.json.bak
+sa.b64
+separa-brotas-firebase-adminsdk.json
